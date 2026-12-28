@@ -376,11 +376,176 @@
     sayTimer = setTimeout(() => s.remove(), 3500);
   }
 
+  /* ---------- The cube: one companion on each side ---------- */
+
+  const cube = (() => {
+    const btn = $('#cube'), body = $('.cube'), label = $('#cubeName'), hint = $('#cubeHint');
+    const FACE = 36, HALF = 72, VIEW = 900, QUARTER = Math.PI / 2, REST = -.42;
+    const names = ['kitten', 'robot', 'duck', 'sprout'];
+    const fills = ['#6f8cff', '#ffc23d', '#ff8fab', '#b9a2ff'];
+    const title = n => n[0].toUpperCase() + n.slice(1);
+    const mod = (a, n) => ((a % n) + n) % n;
+
+    function side(place, color) {
+      const c = document.createElement('canvas');
+      c.width = c.height = FACE;
+      c.style.transform = `${place} translateZ(${HALF}px)`;
+      const g = c.getContext('2d');
+      g.fillStyle = COLORS.k; g.fillRect(0, 0, FACE, FACE);
+      g.fillStyle = color; g.fillRect(1, 1, FACE - 2, FACE - 2);
+      body.append(c);
+      return c;
+    }
+    const sides = names.map((n, i) => side(`rotateY(${i * 90}deg)`, fills[i]));
+    side('rotateX(90deg)', COLORS.w);
+
+    let yaw = QUARTER - REST, speed = 0, goal = null, hold = 0, over = false, overX = 0, drag = null;
+    let frame = 0, last = 0, seen = true, shown = '';
+
+    function dress() {
+      sides.forEach((c, i) => {
+        const g = c.getContext('2d'), s = document.createElement('canvas');
+        g.fillStyle = fills[i]; g.fillRect(1, 1, FACE - 2, FACE - 2);
+        still(s, names[i]);
+        if (names[i] === name) {
+          // Out for a walk: only the outline stays on the cube
+          const q = s.getContext('2d');
+          q.globalCompositeOperation = 'source-in';
+          q.fillStyle = COLORS.k; q.fillRect(0, 0, W, H);
+          g.globalAlpha = .28;
+        }
+        g.drawImage(s, (FACE - W) / 2, 5);
+        g.globalAlpha = 1;
+      });
+    }
+
+    const front = () => Math.round(yaw / QUARTER);
+
+    // Which side is under this screen x: compare it with the two upright edges of the front side
+    function sideAt(clientX) {
+      const r = btn.getBoundingClientRect(), dx = clientX - r.left - r.width / 2;
+      const turn = front() * QUARTER - yaw;
+      const edge = a => {
+        const reach = HALF * Math.SQRT2;
+        return reach * Math.sin(a) * VIEW / (VIEW - reach * Math.cos(a));
+      };
+      const step = dx > edge(turn + QUARTER / 2) ? 1 : dx < edge(turn - QUARTER / 2) ? -1 : 0;
+      return names[mod(front() + step, 4)];
+    }
+
+    function draw() {
+      body.style.transform = `rotateX(-20deg) rotateY(${(-yaw * 180 / Math.PI).toFixed(2)}deg)`;
+      sides.forEach((c, i) => {
+        // Light comes from the upper left
+        const light = Math.cos(i * QUARTER - yaw + .7);
+        c.style.filter = `brightness(${(.78 + .22 * Math.max(0, light)).toFixed(2)})`;
+      });
+      const n = over ? sideAt(overX) : names[mod(front(), 4)];
+      if (n + name !== shown) {
+        shown = n + name;
+        label.textContent = title(n);
+        hint.textContent = n === name ? 'Tap to call back' : 'Tap to let out';
+      }
+    }
+
+    function step(now) {
+      frame = 0;
+      if (!seen || document.hidden) return;
+      const dt = Math.min((now - last) / 1000, .05);
+      last = now;
+      if (goal !== null) {
+        yaw += (goal - yaw) * Math.min(dt * 8, 1);
+        if (Math.abs(goal - yaw) < .004) { yaw = goal; goal = null; speed = 0; }
+      } else if (!drag) {
+        const resting = calm || over || now < hold;
+        speed += ((resting ? 0 : .3) - speed) * Math.min(dt * (resting ? 10 : 2), 1);
+        yaw += speed * dt;
+        if (resting && Math.abs(speed) < .01) { speed = 0; draw(); if (now >= hold) return; }
+      }
+      draw();
+      frame = requestAnimationFrame(step);
+    }
+    function spin() {
+      if (frame || !seen || document.hidden) return;
+      last = performance.now();
+      frame = requestAnimationFrame(step);
+    }
+
+    // Stop a little off centre, so it still reads as a cube
+    function turnTo(n) {
+      const to = names.indexOf(n) * QUARTER - REST;
+      goal = to + Math.round((yaw - to) / (QUARTER * 4)) * QUARTER * 4;
+      if (calm) { yaw = goal; goal = null; draw(); }
+      hold = performance.now() + 2500;
+      spin();
+    }
+    const facing = () => names[mod(Math.round((goal ?? yaw) / QUARTER), 4)];
+
+    function pick(n) {
+      turnTo(n);
+      choose(n === name ? 'none' : n, btn);
+      btn.setAttribute('aria-label', `${title(n)}: ${name === n ? 'out for a walk' : 'on the cube'}. Arrow keys turn the cube, Enter lets a companion out`);
+    }
+
+    btn.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      drag = { id: e.pointerId, x: e.clientX, from: e.clientX, moved: false, at: performance.now() };
+      goal = null; speed = 0;
+      btn.setPointerCapture(e.pointerId);
+      spin();
+    });
+    btn.addEventListener('pointermove', e => {
+      over = e.pointerType === 'mouse'; overX = e.clientX;
+      if (drag && drag.id === e.pointerId) {
+        if (Math.abs(e.clientX - drag.from) > 6) drag.moved = true;
+        if (drag.moved) {
+          const now = performance.now(), turn = -(e.clientX - drag.x) / HALF;
+          yaw += turn;
+          speed = clamp(turn / Math.max((now - drag.at) / 1000, .008), -8, 8);
+          drag.at = now;
+        }
+        drag.x = e.clientX;
+      }
+      spin();
+    });
+    const release = (e, tapped) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const { moved, at } = drag;
+      drag = null;
+      if (performance.now() - at > 90) speed = 0;
+      if (tapped && !moved) {
+        const n = sideAt(e.clientX);
+        // The companion may be standing in front of its own picture
+        if (n === name && touches(e)) greet(); else pick(n);
+      }
+      spin();
+    };
+    btn.addEventListener('pointerup', e => release(e, true));
+    btn.addEventListener('pointercancel', e => release(e, false));
+    btn.addEventListener('pointerleave', () => { over = false; spin(); });
+    // Keyboards and screen readers send a click without a pointer
+    btn.addEventListener('click', e => { if (e.detail === 0) pick(facing()); });
+    btn.addEventListener('keydown', e => {
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      const n = names[mod(names.indexOf(facing()) + d, 4)];
+      turnTo(n);
+      hold = performance.now() + 8000;
+      btn.setAttribute('aria-label', `${title(n)}. Press Enter to let out`);
+    });
+    btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) turnTo(facing()); });
+    new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (seen) spin(); }).observe(btn);
+
+    return { spin, btn, refresh() { dress(); draw(); } };
+  })();
+
   function choose(next, from) {
     if (!(next in paint)) next = 'none';
     name = next;
     store.set('pet', name);
     choices.forEach(b => b.setAttribute('aria-pressed', b.dataset.pet === name));
+    cube.refresh();
     const fab = $('#petBtn');
     fab.classList.toggle('empty', name === 'none');
     still(fab.firstElementChild, name === 'none' ? 'kitten' : name);
@@ -418,24 +583,24 @@
     wake();
   }, { passive: true });
   addEventListener('resize', () => { x = clamp(x, 42, innerWidth - 42); y = clamp(y, 36, floor()); drawn = ''; wake(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { cube.spin(); wake(); } });
 
   const menu = $('#petMenu'), fab = $('#petBtn');
   const toggle = open => { menu.hidden = !open; fab.setAttribute('aria-expanded', open); };
   fab.addEventListener('click', () => toggle(menu.hidden));
   addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { toggle(false); fab.focus(); } });
   document.addEventListener('click', e => { if (!e.target.closest('#picker')) toggle(false); });
-  choices.forEach(b => b.addEventListener('click', e => {
-    const inMenu = menu.contains(b);
-    // The companion may be standing in front of its own shelf button
-    if (!inMenu && b.dataset.pet === name && touches(e)) return greet();
-    // Otherwise a second press on the shelf calls it home
-    choose(!inMenu && b.dataset.pet === name ? 'none' : b.dataset.pet, inMenu ? null : b.querySelector('canvas'));
-    if (inMenu) { toggle(false); fab.focus(); }
+  choices.forEach(b => b.addEventListener('click', () => {
+    choose(b.dataset.pet);
+    toggle(false);
+    fab.focus();
   }));
 
   const saved = store.get('pet');
   const first = saved ?? (calm ? 'none' : 'kitten');
-  choose(first, $(`.shelf [data-pet="${first}"] canvas`));
+  choose(first);
+  // Start on the ledge next to the cube
+  const spot = cube.btn.getBoundingClientRect();
+  x = clamp(spot.left - 34, 42, innerWidth - 42); y = clamp(spot.bottom - 36, 36, floor());
   if (saved === null) try { localStorage.removeItem('pet'); } catch { /* private mode */ }
 })();

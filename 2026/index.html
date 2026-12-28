@@ -46,11 +46,13 @@
           <a class="btn" href="https://www.linkedin.com/in/it-in-us">LinkedIn</a>
         </div>
       </div>
-      <div class="shelf" role="group" aria-label="Choose a companion">
-        <button type="button" data-pet="kitten"><canvas aria-hidden="true"></canvas><span>Kitten</span></button>
-        <button type="button" data-pet="robot"><canvas aria-hidden="true"></canvas><span>Robot</span></button>
-        <button type="button" data-pet="duck"><canvas aria-hidden="true"></canvas><span>Duck</span></button>
-        <button type="button" data-pet="sprout"><canvas aria-hidden="true"></canvas><span>Sprout</span></button>
+      <div class="toy">
+        <p><b id="cubeName">Robot</b><span id="cubeHint">Tap to let out</span></p>
+        <div class="stage">
+          <button id="cube" type="button" aria-label="Companion cube. Arrow keys turn it, Enter lets a companion out"></button>
+          <div class="shadow"></div>
+          <div class="lift"><div class="zoom"><div class="cube" aria-hidden="true"></div></div></div>
+        </div>
       </div>
     </div>
   </section>
@@ -158,7 +160,6 @@
   <section class="sheet contact" id="contact">
     <h2>Contact</h2>
     <p><a href="mailto:d.skriabin@proton.me">d.skriabin@proton.me</a></p>
-    <p><a href="tel:+19734375578">+1 (973) 437-5578</a></p>
   </section>
 </main>
 
@@ -169,7 +170,7 @@
 
 <div class="picker" id="picker">
   <div class="menu" id="petMenu" role="group" aria-label="Companion" hidden>
-    <button type="button" data-pet="kitten"><canvas aria-hidden="true"></canvas><span><b>Kitten</b>Chases your cursor or taps</span></button>
+    <button type="button" data-pet="cat"><canvas aria-hidden="true"></canvas><span><b>Cat</b>Chases your cursor or taps</span></button>
     <button type="button" data-pet="robot"><canvas aria-hidden="true"></canvas><span><b>Robot</b>Flies beside you</span></button>
     <button type="button" data-pet="duck"><canvas aria-hidden="true"></canvas><span><b>Duck</b>Tap for debugging advice</span></button>
     <button type="button" data-pet="sprout"><canvas aria-hidden="true"></canvas><span><b>Sprout</b>Stays put and watches</span></button>
