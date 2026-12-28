@@ -351,7 +351,6 @@
 
   function wake() {
     lastActive = performance.now();
-    ball.spin();
     if (name === 'none' || raf || document.hidden) return;
     if (mode === 'sleep') { go('sit', lastActive); el.classList.remove('asleep'); }
     prev = lastActive;
@@ -377,75 +376,71 @@
     sayTimer = setTimeout(() => s.remove(), 3500);
   }
 
-  /* ---------- The ball: companions painted on a spinning sphere ---------- */
+  /* ---------- The cube: one companion on each side ---------- */
 
-  const ball = (() => {
-    const btn = $('#ball'), view = btn.firstElementChild, g = view.getContext('2d');
-    const label = $('#ballName'), hint = $('#ballHint');
-    const R = 27, D = R * 2 + 2, PANEL = 42, TW = PANEL * 4, TH = 84, QUARTER = Math.PI / 2;
+  const cube = (() => {
+    const btn = $('#cube'), body = $('.cube'), label = $('#cubeName'), hint = $('#cubeHint');
+    const FACE = 36, HALF = 72, VIEW = 900, QUARTER = Math.PI / 2, REST = -.42;
     const names = ['kitten', 'robot', 'duck', 'sprout'];
     const fills = ['#6f8cff', '#ffc23d', '#ff8fab', '#b9a2ff'];
     const title = n => n[0].toUpperCase() + n.slice(1);
     const mod = (a, n) => ((a % n) + n) % n;
-    view.width = view.height = D;
 
-    // For every pixel of the disc: longitude, texture row and brightness
-    const spots = [];
-    const edge = [];
-    for (let py = 0; py < D; py++) for (let px = 0; px < D; px++) {
-      const nx = (px + .5 - D / 2) / R, ny = (py + .5 - D / 2) / R, rr = nx * nx + ny * ny;
-      const at = (py * D + px) * 4;
-      if (rr > 1.05) continue;
-      if (rr > .93) { edge.push(at); continue; }
-      const nz = Math.sqrt(1 - rr);
-      const light = -nx * .45 - ny * .6 + nz * .66;
-      spots.push({ at, lon: Math.atan2(nx, nz), row: Math.floor((Math.asin(ny) / Math.PI + .5) * TH) * TW,
-        shade: light > .985 ? 2 : light > .3 ? 1 : light > -.05 ? .86 : .7 });
+    function side(place, color) {
+      const c = document.createElement('canvas');
+      c.width = c.height = FACE;
+      c.style.transform = `${place} translateZ(${HALF}px)`;
+      const g = c.getContext('2d');
+      g.fillStyle = COLORS.k; g.fillRect(0, 0, FACE, FACE);
+      g.fillStyle = color; g.fillRect(1, 1, FACE - 2, FACE - 2);
+      body.append(c);
+      return c;
     }
+    const sides = names.map((n, i) => side(`rotateY(${i * 90}deg)`, fills[i]));
+    side('rotateX(90deg)', COLORS.w);
 
-    const out = g.createImageData(D, D);
-    let skin, yaw = QUARTER, speed = 0, goal = null, hold = 0, over = null, drag = null;
+    let yaw = QUARTER - REST, speed = 0, goal = null, hold = 0, over = false, overX = 0, drag = null;
     let frame = 0, last = 0, seen = true, shown = '';
 
     function dress() {
-      const c = document.createElement('canvas');
-      c.width = TW; c.height = TH;
-      const t = c.getContext('2d', { willReadFrequently: true });
-      names.forEach((n, i) => {
-        t.fillStyle = fills[i]; t.fillRect(i * PANEL, 0, PANEL, TH);
-        const s = document.createElement('canvas');
-        still(s, n);
-        if (n === name) {
-          // Out for a walk: only the outline stays on the ball
+      sides.forEach((c, i) => {
+        const g = c.getContext('2d'), s = document.createElement('canvas');
+        g.fillStyle = fills[i]; g.fillRect(1, 1, FACE - 2, FACE - 2);
+        still(s, names[i]);
+        if (names[i] === name) {
+          // Out for a walk: only the outline stays on the cube
           const q = s.getContext('2d');
           q.globalCompositeOperation = 'source-in';
-          q.fillStyle = '#2a1b3d'; q.fillRect(0, 0, W, H);
-          t.globalAlpha = .28;
+          q.fillStyle = COLORS.k; q.fillRect(0, 0, W, H);
+          g.globalAlpha = .28;
         }
-        t.drawImage(s, i * PANEL + (PANEL - W) / 2, TH / 2 - 15);
-        t.globalAlpha = 1;
-        t.fillStyle = COLORS.k; t.fillRect(i * PANEL - 1, 0, 2, TH); t.fillRect(TW - 1, 0, 1, TH);
+        g.drawImage(s, (FACE - W) / 2, 5);
+        g.globalAlpha = 1;
       });
-      for (const [y, h, color] of [[0, 14, COLORS.w], [14, 2, COLORS.k], [TH - 16, 2, COLORS.k], [TH - 14, 14, COLORS.w]]) {
-        t.fillStyle = color; t.fillRect(0, y, TW, h);
-      }
-      skin = t.getImageData(0, 0, TW, TH).data;
     }
 
-    // Panel i is centred on longitude i * 90 degrees
-    const column = lon => mod(Math.floor((lon + QUARTER / 2) / QUARTER * PANEL), TW);
-    const panelAt = lon => names[Math.floor(column(lon) / PANEL)];
+    const front = () => Math.round(yaw / QUARTER);
+
+    // Which side is under this screen x: compare it with the two upright edges of the front side
+    function sideAt(clientX) {
+      const r = btn.getBoundingClientRect(), dx = clientX - r.left - r.width / 2;
+      const turn = front() * QUARTER - yaw;
+      const edge = a => {
+        const reach = HALF * Math.SQRT2;
+        return reach * Math.sin(a) * VIEW / (VIEW - reach * Math.cos(a));
+      };
+      const step = dx > edge(turn + QUARTER / 2) ? 1 : dx < edge(turn - QUARTER / 2) ? -1 : 0;
+      return names[mod(front() + step, 4)];
+    }
 
     function draw() {
-      const px = out.data;
-      for (const s of spots) {
-        const from = (s.row + column(s.lon + yaw)) * 4;
-        for (let k = 0; k < 3; k++) px[s.at + k] = s.shade === 2 ? 255 : skin[from + k] * s.shade;
-        px[s.at + 3] = 255;
-      }
-      for (const at of edge) { px[at] = 42; px[at + 1] = 27; px[at + 2] = 61; px[at + 3] = 255; }
-      g.putImageData(out, 0, 0);
-      const n = over === null ? panelAt(yaw) : panelAt(yaw + over);
+      body.style.transform = `rotateX(-20deg) rotateY(${(-yaw * 180 / Math.PI).toFixed(2)}deg)`;
+      sides.forEach((c, i) => {
+        // Light comes from the upper left
+        const light = Math.cos(i * QUARTER - yaw + .7);
+        c.style.filter = `brightness(${(.78 + .22 * Math.max(0, light)).toFixed(2)})`;
+      });
+      const n = over ? sideAt(overX) : names[mod(front(), 4)];
       if (n + name !== shown) {
         shown = n + name;
         label.textContent = title(n);
@@ -459,11 +454,11 @@
       const dt = Math.min((now - last) / 1000, .05);
       last = now;
       if (goal !== null) {
-        yaw += (goal - yaw) * Math.min(dt * 9, 1);
-        if (Math.abs(goal - yaw) < .01) { yaw = goal; goal = null; speed = 0; }
+        yaw += (goal - yaw) * Math.min(dt * 8, 1);
+        if (Math.abs(goal - yaw) < .004) { yaw = goal; goal = null; speed = 0; }
       } else if (!drag) {
-        const resting = calm || over !== null || now < hold || now - lastActive > SLEEP_AFTER;
-        speed += ((resting ? 0 : .5) - speed) * Math.min(dt * (resting ? 9 : 2.5), 1);
+        const resting = calm || over || now < hold;
+        speed += ((resting ? 0 : .3) - speed) * Math.min(dt * (resting ? 10 : 2), 1);
         yaw += speed * dt;
         if (resting && Math.abs(speed) < .01) { speed = 0; draw(); if (now >= hold) return; }
       }
@@ -476,24 +471,20 @@
       frame = requestAnimationFrame(step);
     }
 
+    // Stop a little off centre, so it still reads as a cube
     function turnTo(n) {
-      const to = names.indexOf(n) * QUARTER;
+      const to = names.indexOf(n) * QUARTER - REST;
       goal = to + Math.round((yaw - to) / (QUARTER * 4)) * QUARTER * 4;
       if (calm) { yaw = goal; goal = null; draw(); }
       hold = performance.now() + 2500;
       spin();
     }
+    const facing = () => names[mod(Math.round((goal ?? yaw) / QUARTER), 4)];
 
-    // Longitude under the pointer, or null outside the ball
-    function lonAt(e) {
-      const r = view.getBoundingClientRect(), k = D / r.width;
-      const nx = ((e.clientX - r.left) * k - D / 2) / R, ny = ((e.clientY - r.top) * k - D / 2) / R;
-      return nx * nx + ny * ny > 1 ? null : Math.atan2(nx, Math.sqrt(1 - nx * nx - ny * ny));
-    }
     function pick(n) {
       turnTo(n);
-      choose(n === name ? 'none' : n, view);
-      btn.setAttribute('aria-label', `${title(n)}: ${name === n ? 'out for a walk' : 'on the ball'}. Arrow keys turn the ball, Enter lets a companion out`);
+      choose(n === name ? 'none' : n, btn);
+      btn.setAttribute('aria-label', `${title(n)}: ${name === n ? 'out for a walk' : 'on the cube'}. Arrow keys turn the cube, Enter lets a companion out`);
     }
 
     btn.addEventListener('pointerdown', e => {
@@ -504,13 +495,13 @@
       spin();
     });
     btn.addEventListener('pointermove', e => {
-      over = e.pointerType === 'mouse' ? lonAt(e) : null;
+      over = e.pointerType === 'mouse'; overX = e.clientX;
       if (drag && drag.id === e.pointerId) {
         if (Math.abs(e.clientX - drag.from) > 6) drag.moved = true;
         if (drag.moved) {
-          const now = performance.now(), turn = -(e.clientX - drag.x) / (view.getBoundingClientRect().width / 2);
+          const now = performance.now(), turn = -(e.clientX - drag.x) / HALF;
           yaw += turn;
-          speed = Math.min(Math.max(turn / Math.max((now - drag.at) / 1000, .008), -9), 9);
+          speed = clamp(turn / Math.max((now - drag.at) / 1000, .008), -8, 8);
           drag.at = now;
         }
         drag.x = e.clientX;
@@ -519,12 +510,11 @@
     });
     const release = (e, tapped) => {
       if (!drag || drag.id !== e.pointerId) return;
-      const moved = drag.moved;
-      if (performance.now() - drag.at > 90) speed = 0;
+      const { moved, at } = drag;
       drag = null;
-      const lon = lonAt(e);
-      if (tapped && !moved && lon !== null) {
-        const n = panelAt(yaw + lon);
+      if (performance.now() - at > 90) speed = 0;
+      if (tapped && !moved) {
+        const n = sideAt(e.clientX);
         // The companion may be standing in front of its own picture
         if (n === name && touches(e)) greet(); else pick(n);
       }
@@ -532,22 +522,22 @@
     };
     btn.addEventListener('pointerup', e => release(e, true));
     btn.addEventListener('pointercancel', e => release(e, false));
-    btn.addEventListener('pointerleave', () => { over = null; spin(); });
+    btn.addEventListener('pointerleave', () => { over = false; spin(); });
     // Keyboards and screen readers send a click without a pointer
-    btn.addEventListener('click', e => { if (e.detail === 0) pick(panelAt(goal ?? yaw)); });
+    btn.addEventListener('click', e => { if (e.detail === 0) pick(facing()); });
     btn.addEventListener('keydown', e => {
       const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
       if (!d) return;
       e.preventDefault();
-      const n = names[mod(names.indexOf(panelAt(goal ?? yaw)) + d, 4)];
+      const n = names[mod(names.indexOf(facing()) + d, 4)];
       turnTo(n);
       hold = performance.now() + 8000;
       btn.setAttribute('aria-label', `${title(n)}. Press Enter to let out`);
     });
-    btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) turnTo(panelAt(yaw)); });
+    btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) turnTo(facing()); });
     new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (seen) spin(); }).observe(btn);
 
-    return { spin, view, refresh() { dress(); draw(); } };
+    return { spin, btn, refresh() { dress(); draw(); } };
   })();
 
   function choose(next, from) {
@@ -555,7 +545,7 @@
     name = next;
     store.set('pet', name);
     choices.forEach(b => b.setAttribute('aria-pressed', b.dataset.pet === name));
-    ball.refresh();
+    cube.refresh();
     const fab = $('#petBtn');
     fab.classList.toggle('empty', name === 'none');
     still(fab.firstElementChild, name === 'none' ? 'kitten' : name);
@@ -593,7 +583,7 @@
     wake();
   }, { passive: true });
   addEventListener('resize', () => { x = clamp(x, 42, innerWidth - 42); y = clamp(y, 36, floor()); drawn = ''; wake(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { cube.spin(); wake(); } });
 
   const menu = $('#petMenu'), fab = $('#petBtn');
   const toggle = open => { menu.hidden = !open; fab.setAttribute('aria-expanded', open); };
@@ -609,8 +599,8 @@
   const saved = store.get('pet');
   const first = saved ?? (calm ? 'none' : 'kitten');
   choose(first);
-  // Start on the ledge next to the ball
-  const spot = ball.view.getBoundingClientRect();
+  // Start on the ledge next to the cube
+  const spot = cube.btn.getBoundingClientRect();
   x = clamp(spot.left - 34, 42, innerWidth - 42); y = clamp(spot.bottom - 36, 36, floor());
   if (saved === null) try { localStorage.removeItem('pet'); } catch { /* private mode */ }
 })();
