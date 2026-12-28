@@ -1,59 +1,495 @@
-/* Smooth fade-in animation */
-.fade-in {
-    animation: fadeIn 0.5s ease-out;
-    will-change: opacity; /* Performance optimization for animation */
+:root {
+    --ink: #16211c;
+    --ink-soft: #526058;
+    --paper: #ffffff;
+    --wash: #edf1ed;
+    --line: #84918a;
+    --blue: #0a6a9c;
+    --blue-dark: #07527a;
+    --red: #b3261e;
+    --tap: 2.75rem;
 }
 
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
 }
 
-.bg-img {
-    height: 100vh;
-    width: 100%;
+[hidden] {
+    display: none !important;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
-    justify-content: center;
-    position: relative;
+    flex-direction: column;
+    background: var(--ink);
+    color: var(--ink);
+    font: 1rem/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+/* Franklin looks over the top of the card on phones... */
 body::before {
+    content: "";
     position: fixed;
-    content: '';
-    opacity: 0.75;
-    background-image: url('img_bg2.jpg');
-    height: 100vh;
-    width: 100%;
-    background-attachment: fixed;
-    background-size: cover;
-    background-position: center;
+    inset: 0;
     z-index: -1;
-    filter: brightness(.25);
-    will-change: transform; /* Optimization for fixed backgrounds */
+    background: url("img_bg2.jpg") center top / max(112%, 26rem) auto no-repeat;
+    filter: brightness(.6);
 }
 
-#app {
-    max-height: 97%;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
+h1,
+p,
+ol,
+ul,
+dl,
+dd {
+    margin: 0;
+    padding: 0;
 }
 
-/* Custom scrollbar styling for webkit browsers */
-#app::-webkit-scrollbar {
-    width: 6px;
+ul {
+    list-style: none;
 }
 
-#app::-webkit-scrollbar-track {
-    background: transparent;
+/* Controls. 16px text or larger keeps iOS from zooming into fields. */
+button,
+input {
+    font: inherit;
+    color: inherit;
 }
 
-#app::-webkit-scrollbar-thumb {
-    background-color: rgba(156, 163, 175, 0.5);
-    border-radius: 3px;
+button {
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 2px;
+}
+
+input {
+    min-width: 0;
+    min-height: var(--tap);
+    padding: .5rem .75rem;
+    border: 1px solid var(--line);
+    border-radius: .375rem;
+    background: var(--paper);
+}
+
+input::placeholder {
+    color: var(--ink-soft);
+    opacity: 1;
+}
+
+input[aria-invalid="true"] {
+    border-color: var(--red);
+    outline-color: var(--red);
+}
+
+.btn {
+    min-height: var(--tap);
+    padding: .5rem 1.125rem;
+    border: 1px solid var(--blue);
+    border-radius: .375rem;
+    background: var(--paper);
+    color: var(--blue);
+    font-weight: 600;
+}
+
+.btn-primary {
+    background: var(--blue);
+    color: #fff;
+}
+
+.btn:active {
+    transform: translateY(1px);
+}
+
+.btn:disabled {
+    border-color: transparent;
+    background: #dbe1dc;
+    color: var(--ink-soft);
+    cursor: not-allowed;
+    transform: none;
+}
+
+.icon-btn {
+    flex: none;
+    width: var(--tap);
+    height: var(--tap);
+    padding: 0;
+    border: 0;
+    border-radius: .375rem;
+    background: none;
+    color: var(--ink-soft);
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.field-row {
+    display: flex;
+    gap: .5rem;
+}
+
+.field-row input {
+    flex: 1;
+}
+
+.tip {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: var(--tap);
+    color: var(--ink-soft);
+    font-size: .9375rem;
+    text-underline-offset: .2em;
+}
+
+.sheet {
+    width: 100%;
+    background: var(--paper);
+}
+
+/* Start screen */
+.intro {
+    margin-top: auto;
+    padding: 1.25rem 1.5rem max(1rem, env(safe-area-inset-bottom));
+    border-radius: 1rem 1rem 0 0;
+}
+
+.intro h1 {
+    font-size: clamp(5rem, 26vw, 7.5rem);
+    font-weight: 800;
+    line-height: .95;
+    letter-spacing: -.05em;
+    margin-left: -.04em;
+}
+
+.tagline {
+    max-width: 16ch;
+    margin-top: .75rem;
+    font-size: 1.75rem;
+    line-height: 1.2;
+    text-wrap: balance;
+}
+
+.steps {
+    margin: 1.25rem 0 1.5rem;
+    padding-left: 1.25em;
+    color: var(--ink-soft);
+    font-size: 1.0625rem;
+}
+
+.steps li + li {
+    margin-top: .375rem;
+}
+
+.btn-start {
+    display: block;
+    width: 100%;
+    min-height: 3.25rem;
+    margin-bottom: .5rem;
+    font-size: 1.125rem;
+}
+
+/* Calculator */
+.calculator {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 0 1rem;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .5rem 0;
+}
+
+.home {
+    min-height: var(--tap);
+    padding: 0 .5rem 0 0;
+    border: 0;
+    border-radius: .375rem;
+    background: none;
+    font-size: 1.375rem;
+    font-weight: 800;
+}
+
+.layout {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.participant {
+    margin-top: .75rem;
+    padding: .5rem .75rem .75rem;
+    border-radius: .5rem;
+    background: var(--wash);
+}
+
+.participant-head {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    margin-right: -.5rem;
+}
+
+.participant-name {
+    flex: 1;
+    margin-left: -.5rem;
+    padding: .25rem .5rem;
+    border-color: transparent;
+    background: none;
+    font-size: 1.125rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+}
+
+.participant-name:focus {
+    background: var(--paper);
+}
+
+.participant-total,
+.totals dd,
+.amount {
+    font-variant-numeric: tabular-nums;
+}
+
+.participant-total {
+    font-weight: 600;
+}
+
+.expenses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin: .25rem 0 .5rem;
+}
+
+.expenses:empty {
+    display: none;
+}
+
+.expenses li {
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+    padding-left: .75rem;
+    border-radius: .375rem;
+    background: var(--paper);
+    font-variant-numeric: tabular-nums;
+}
+
+/* On phones the total and the button stay within thumb reach */
+.summary {
+    display: contents;
+}
+
+.totals {
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: .25rem 1rem;
+    margin: auto -1rem 0;
+    padding: .75rem 1rem max(.75rem, env(safe-area-inset-bottom));
+    border-top: 1px solid #cfd7d1;
+    background: var(--paper);
+}
+
+.totals dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+}
+
+.totals dt {
+    color: var(--ink-soft);
+    font-size: .875rem;
+}
+
+.totals dd {
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.hint {
+    grid-column: 1 / -1;
+    color: var(--ink-soft);
+    font-size: .9375rem;
+}
+
+.hint:empty {
+    display: none;
+}
+
+.results {
+    margin: 1.25rem 0;
+    scroll-margin: 1rem 0 7rem;
+}
+
+.results h2 {
+    margin: 0 0 .25rem;
+    font-size: 1.25rem;
+}
+
+.results li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .625rem 0;
+}
+
+.results li + li {
+    border-top: 1px solid #cfd7d1;
+}
+
+.results li span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.amount {
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+@media (hover: hover) {
+    .btn:not(:disabled):hover {
+        border-color: var(--blue-dark);
+        color: var(--blue-dark);
+    }
+
+    .btn-primary:not(:disabled):hover {
+        background: var(--blue-dark);
+        color: #fff;
+    }
+
+    .icon-btn:hover {
+        color: var(--red);
+    }
+
+    .participant-name:hover {
+        border-color: var(--line);
+    }
+
+    .tip:hover {
+        color: var(--ink);
+    }
+}
+
+/* ...and from behind it on wider screens, one eye on each side. */
+@media (min-width: 40rem) {
+    body {
+        padding: 1.5rem;
+    }
+
+    body::before {
+        background-position: center 22%;
+        background-size: cover;
+    }
+
+    .intro {
+        max-width: 27rem;
+        margin: auto;
+        padding: 2rem 2.5rem 1.25rem;
+        border-radius: 1rem;
+    }
+
+    .calculator {
+        flex: none;
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+        border-radius: 1rem;
+    }
+
+    .totals {
+        margin: 1.25rem -1.5rem 0;
+        padding: 1rem 1.5rem;
+        border-radius: 0 0 1rem 1rem;
+    }
+}
+
+/* Two columns: people on the left, the outcome always in view on the right */
+@media (min-width: 60rem) {
+    .calculator {
+        max-width: 62rem;
+        padding: 0 2rem 2rem;
+    }
+
+    .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 20rem;
+        align-items: start;
+        gap: 2.5rem;
+    }
+
+    .summary {
+        position: sticky;
+        top: 1.5rem;
+        display: flex;
+        flex-direction: column-reverse;
+    }
+
+    .totals {
+        position: static;
+        grid-template-columns: 1fr;
+        gap: 1rem;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .totals dl {
+        justify-content: space-between;
+    }
+
+    .totals dd {
+        font-size: 1.5rem;
+    }
+
+    .results {
+        max-height: calc(100vh - 16rem);
+        margin: 1.5rem 0 0;
+        overflow-y: auto;
+    }
+}
+
+/* Short landscape phones: no room to peek, so just scroll */
+@media (max-height: 30rem) {
+    .intro h1 {
+        font-size: 4rem;
+    }
+
+    .totals {
+        padding-block: .375rem;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sheet {
+        animation: fadeIn .3s ease-out;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+    }
 }
