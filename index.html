@@ -16,6 +16,7 @@
   document.documentElement.classList.add('js');
   try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
+<script src="reveal.js" defer></script>
 <script src="pets.js" defer></script>
 </head>
 <body>
@@ -36,7 +37,7 @@
 
 <main id="main">
   <section class="hero" id="top">
-    <h1><span>Dmitrii</span> <span>Skriabin</span></h1>
+    <h1 aria-label="Dmitrii Skriabin"><span class="word">D<span class="rest"><span>mitrii</span></span></span> <span class="word">S<span class="rest"><span>kriabin</span></span></span></h1>
     <div class="hero-row">
       <div class="intro">
         <p>Software engineer in New York. I build internal tools, Java applications and the automated tests that keep them working.</p>
