@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dmitrii Skriabin, software engineer in New York</title>
+<meta name="description" content="Dmitrii Skriabin is a software engineer in New York working with Java, JavaScript and Python. Experience, projects and contact details.">
+<meta name="theme-color" content="#eaeef6">
+<meta property="og:title" content="Dmitrii Skriabin, software engineer">
+<meta property="og:description" content="Experience, projects and a few pixel companions.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+  document.documentElement.classList.add('js');
+  try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<script src="pets.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <a class="bar-name" href="#top">D. Skriabin</a>
+  <nav aria-label="Sections">
+    <a href="#experience">Experience</a>
+    <a href="#projects">Projects</a>
+    <a href="#skills">Skills</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <button class="theme" id="theme" type="button" aria-label="Switch between light and dark">
+    <svg viewBox="0 0 12 12" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M4 0h4v1H4zM2 1h2v1H2zM8 1h2v1H8zM1 2h1v2H1zM10 2h1v2h-1zM0 4h1v4H0zM11 4h1v4h-1zM1 8h1v2H1zM10 8h1v2h-1zM2 10h2v1H2zM8 10h2v1H8zM4 11h4v1H4zM6 1h2v1h2v2h1v4h-1v2H8v1H6z"/></svg>
+  </button>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <h1><span>Dmitrii</span> <span>Skriabin</span></h1>
+    <div class="hero-row">
+      <div class="intro">
+        <p>Software engineer in New York. I build internal tools, Java applications and the automated tests that keep them working.</p>
+        <div class="actions">
+          <a class="btn solid" href="mailto:d.skriabin@proton.me">Email me</a>
+          <a class="btn" href="https://github.com/D-Skr">GitHub</a>
+          <a class="btn" href="https://www.linkedin.com/in/it-in-us">LinkedIn</a>
+        </div>
+      </div>
+      <div class="shelf" role="group" aria-label="Choose a companion">
+        <button type="button" data-pet="kitten"><canvas aria-hidden="true"></canvas><span>Kitten</span></button>
+        <button type="button" data-pet="robot"><canvas aria-hidden="true"></canvas><span>Robot</span></button>
+        <button type="button" data-pet="duck"><canvas aria-hidden="true"></canvas><span>Duck</span></button>
+        <button type="button" data-pet="sprout"><canvas aria-hidden="true"></canvas><span>Sprout</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="experience">
+    <h2>Experience</h2>
+    <article class="job">
+      <p class="when">Feb 2024 to present</p>
+      <div>
+        <h3>Meta <small>via HCL</small></h3>
+        <p class="role">Software Engineer, New York</p>
+      </div>
+      <div class="what">
+        <ul>
+          <li>Develop internal tools that speed up other engineers’ work, in JavaScript, Python, Java and PHP.</li>
+          <li>Maintain and debug CI/CD, review code and resolve merge conflicts.</li>
+          <li>Support teams running Android test environments on local devices and emulators.</li>
+        </ul>
+      </div>
+    </article>
+    <article class="job">
+      <p class="when">Feb to Aug 2023</p>
+      <div>
+        <h3>Capgemini</h3>
+        <p class="role">Software Developer, New York</p>
+      </div>
+      <div class="what">
+        <ul>
+          <li>Designed and developed a scalable Java application that raised system performance by 30%.</li>
+          <li>Worked with Spring Boot, Spring Batch, Azure, AKS, Kubernetes, MySQL and MyBatis.</li>
+          <li>Wrote unit and integration tests with JUnit 5, Mockito, Spring Boot Test and H2.</li>
+          <li>Turned business needs into technical specifications and mentored junior developers.</li>
+        </ul>
+      </div>
+    </article>
+    <article class="job">
+      <p class="when">Apr 2021 to May 2022</p>
+      <div>
+        <h3>Canoe</h3>
+        <p class="role">Software Developer in Test, New York</p>
+      </div>
+      <div class="what">
+        <ul>
+          <li>Developed and ran test plans for web applications built with JavaScript, Vue, Node.js, PHP, SQL and AWS.</li>
+          <li>Automated UI tests in Cypress and API tests in Postman.</li>
+          <li>Helped ship products end to end, from requirements to metrics, alarms and Grafana dashboards.</li>
+        </ul>
+      </div>
+    </article>
+  </section>
+
+  <section class="sheet" id="projects">
+    <h2>Projects</h2>
+    <div class="projects">
+      <article class="project eq">
+        <div class="eq-text">
+          <canvas class="tile" data-icon="eq" aria-hidden="true"></canvas>
+          <h3><a href="../eq.html">EQ</a></h3>
+          <p>A fast, fair calculator for shared expenses. Add everyone from the trip or dinner, enter what each person paid, and EQ splits the total equally and shows who owes whom, and how much.</p>
+          <span class="go" aria-hidden="true">Open EQ</span>
+        </div>
+        <div class="example">
+          <p>For example, dinner for three</p>
+          <dl>
+            <div><dt>Ana paid</dt><dd>$60</dd></div>
+            <div><dt>Ben paid</dt><dd>$30</dd></div>
+            <div><dt>Chloe paid</dt><dd>$0</dd></div>
+          </dl>
+          <p class="result">Chloe owes Ana $30</p>
+        </div>
+      </article>
+      <article class="project">
+        <canvas class="tile" data-icon="crop" aria-hidden="true"></canvas>
+        <h3><a href="../p_tool.html">Crop Tool</a></h3>
+        <p>Crops a photo to 600 by 600 pixels for passports, IDs, the DV Lottery and immigration forms. Move, zoom and rotate, then save.</p>
+        <span class="go" aria-hidden="true">Open Crop Tool</span>
+      </article>
+      <article class="project">
+        <canvas class="tile" data-icon="map" aria-hidden="true"></canvas>
+        <h3><a href="../treasure.html">Treasure Hunt</a></h3>
+        <p>A treasure is buried somewhere on the map. Every click tells you how warm you are. Find it in as few as you can.</p>
+        <span class="go" aria-hidden="true">Play Treasure Hunt</span>
+      </article>
+      <article class="project">
+        <canvas class="tile" data-icon="car" aria-hidden="true"></canvas>
+        <h3><a href="../mustang/mustang.html">Ford Mustang</a></h3>
+        <p>A full-screen, scrolling showcase of Mustang models, from the GT500 and Boss 302 to the Mach-E. Built with Tailwind CSS.</p>
+        <span class="go" aria-hidden="true">Open Ford Mustang</span>
+      </article>
+    </div>
+  </section>
+
+  <section class="sheet" id="skills">
+    <h2>Skills</h2>
+    <dl class="skills">
+      <div><dt>Languages</dt><dd>Java, JavaScript, Python, SQL, C#, HTML and CSS</dd></div>
+      <div><dt>Frameworks</dt><dd>Spring, Django, Node.js, Cypress, JUnit</dd></div>
+      <div><dt>Cloud and delivery</dt><dd>AWS, Azure, Docker, Kubernetes, Jenkins, CI/CD</dd></div>
+      <div><dt>Databases</dt><dd>MySQL, PostgreSQL, MongoDB</dd></div>
+      <div><dt>Ways of working</dt><dd>Agile and Scrum, TDD, Git, Jira, Postman, Maven</dd></div>
+      <div><dt>Certification</dt><dd>Oracle Certified Java Programmer</dd></div>
+    </dl>
+  </section>
+
+  <section class="sheet contact" id="contact">
+    <h2>Contact</h2>
+    <p><a href="mailto:d.skriabin@proton.me">d.skriabin@proton.me</a></p>
+    <p><a href="tel:+19734375578">+1 (973) 437-5578</a></p>
+  </section>
+</main>
+
+<footer>
+  <p>© 2026 Dmitrii Skriabin, New York</p>
+  <p><a href="../index.html">Previous version of this site</a></p>
+</footer>
+
+<div class="picker" id="picker">
+  <div class="menu" id="petMenu" role="group" aria-label="Companion" hidden>
+    <button type="button" data-pet="kitten"><canvas aria-hidden="true"></canvas><span><b>Kitten</b>Chases your cursor or taps</span></button>
+    <button type="button" data-pet="robot"><canvas aria-hidden="true"></canvas><span><b>Robot</b>Flies beside you</span></button>
+    <button type="button" data-pet="duck"><canvas aria-hidden="true"></canvas><span><b>Duck</b>Tap for debugging advice</span></button>
+    <button type="button" data-pet="sprout"><canvas aria-hidden="true"></canvas><span><b>Sprout</b>Stays put and watches</span></button>
+    <button type="button" data-pet="none"><span><b>No companion</b></span></button>
+  </div>
+  <button class="fab" id="petBtn" type="button" aria-expanded="false" aria-controls="petMenu" aria-label="Choose a companion"><canvas aria-hidden="true"></canvas></button>
+</div>
+</body>
+</html>
