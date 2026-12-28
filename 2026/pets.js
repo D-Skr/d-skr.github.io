@@ -351,6 +351,7 @@
 
   function wake() {
     lastActive = performance.now();
+    ball.spin();
     if (name === 'none' || raf || document.hidden) return;
     if (mode === 'sleep') { go('sit', lastActive); el.classList.remove('asleep'); }
     prev = lastActive;
@@ -376,11 +377,185 @@
     sayTimer = setTimeout(() => s.remove(), 3500);
   }
 
+  /* ---------- The ball: companions painted on a spinning sphere ---------- */
+
+  const ball = (() => {
+    const btn = $('#ball'), view = btn.firstElementChild, g = view.getContext('2d');
+    const label = $('#ballName'), hint = $('#ballHint');
+    const R = 27, D = R * 2 + 2, PANEL = 42, TW = PANEL * 4, TH = 84, QUARTER = Math.PI / 2;
+    const names = ['kitten', 'robot', 'duck', 'sprout'];
+    const fills = ['#6f8cff', '#ffc23d', '#ff8fab', '#b9a2ff'];
+    const title = n => n[0].toUpperCase() + n.slice(1);
+    const mod = (a, n) => ((a % n) + n) % n;
+    view.width = view.height = D;
+
+    // For every pixel of the disc: longitude, texture row and brightness
+    const spots = [];
+    const edge = [];
+    for (let py = 0; py < D; py++) for (let px = 0; px < D; px++) {
+      const nx = (px + .5 - D / 2) / R, ny = (py + .5 - D / 2) / R, rr = nx * nx + ny * ny;
+      const at = (py * D + px) * 4;
+      if (rr > 1.05) continue;
+      if (rr > .93) { edge.push(at); continue; }
+      const nz = Math.sqrt(1 - rr);
+      const light = -nx * .45 - ny * .6 + nz * .66;
+      spots.push({ at, lon: Math.atan2(nx, nz), row: Math.floor((Math.asin(ny) / Math.PI + .5) * TH) * TW,
+        shade: light > .985 ? 2 : light > .3 ? 1 : light > -.05 ? .86 : .7 });
+    }
+
+    const out = g.createImageData(D, D);
+    let skin, yaw = QUARTER, speed = 0, goal = null, hold = 0, over = null, drag = null;
+    let frame = 0, last = 0, seen = true, shown = '';
+
+    function dress() {
+      const c = document.createElement('canvas');
+      c.width = TW; c.height = TH;
+      const t = c.getContext('2d', { willReadFrequently: true });
+      names.forEach((n, i) => {
+        t.fillStyle = fills[i]; t.fillRect(i * PANEL, 0, PANEL, TH);
+        const s = document.createElement('canvas');
+        still(s, n);
+        if (n === name) {
+          // Out for a walk: only the outline stays on the ball
+          const q = s.getContext('2d');
+          q.globalCompositeOperation = 'source-in';
+          q.fillStyle = '#2a1b3d'; q.fillRect(0, 0, W, H);
+          t.globalAlpha = .28;
+        }
+        t.drawImage(s, i * PANEL + (PANEL - W) / 2, TH / 2 - 15);
+        t.globalAlpha = 1;
+        t.fillStyle = COLORS.k; t.fillRect(i * PANEL - 1, 0, 2, TH); t.fillRect(TW - 1, 0, 1, TH);
+      });
+      for (const [y, h, color] of [[0, 14, COLORS.w], [14, 2, COLORS.k], [TH - 16, 2, COLORS.k], [TH - 14, 14, COLORS.w]]) {
+        t.fillStyle = color; t.fillRect(0, y, TW, h);
+      }
+      skin = t.getImageData(0, 0, TW, TH).data;
+    }
+
+    // Panel i is centred on longitude i * 90 degrees
+    const column = lon => mod(Math.floor((lon + QUARTER / 2) / QUARTER * PANEL), TW);
+    const panelAt = lon => names[Math.floor(column(lon) / PANEL)];
+
+    function draw() {
+      const px = out.data;
+      for (const s of spots) {
+        const from = (s.row + column(s.lon + yaw)) * 4;
+        for (let k = 0; k < 3; k++) px[s.at + k] = s.shade === 2 ? 255 : skin[from + k] * s.shade;
+        px[s.at + 3] = 255;
+      }
+      for (const at of edge) { px[at] = 42; px[at + 1] = 27; px[at + 2] = 61; px[at + 3] = 255; }
+      g.putImageData(out, 0, 0);
+      const n = over === null ? panelAt(yaw) : panelAt(yaw + over);
+      if (n + name !== shown) {
+        shown = n + name;
+        label.textContent = title(n);
+        hint.textContent = n === name ? 'Tap to call back' : 'Tap to let out';
+      }
+    }
+
+    function step(now) {
+      frame = 0;
+      if (!seen || document.hidden) return;
+      const dt = Math.min((now - last) / 1000, .05);
+      last = now;
+      if (goal !== null) {
+        yaw += (goal - yaw) * Math.min(dt * 9, 1);
+        if (Math.abs(goal - yaw) < .01) { yaw = goal; goal = null; speed = 0; }
+      } else if (!drag) {
+        const resting = calm || over !== null || now < hold || now - lastActive > SLEEP_AFTER;
+        speed += ((resting ? 0 : .5) - speed) * Math.min(dt * (resting ? 9 : 2.5), 1);
+        yaw += speed * dt;
+        if (resting && Math.abs(speed) < .01) { speed = 0; draw(); if (now >= hold) return; }
+      }
+      draw();
+      frame = requestAnimationFrame(step);
+    }
+    function spin() {
+      if (frame || !seen || document.hidden) return;
+      last = performance.now();
+      frame = requestAnimationFrame(step);
+    }
+
+    function turnTo(n) {
+      const to = names.indexOf(n) * QUARTER;
+      goal = to + Math.round((yaw - to) / (QUARTER * 4)) * QUARTER * 4;
+      if (calm) { yaw = goal; goal = null; draw(); }
+      hold = performance.now() + 2500;
+      spin();
+    }
+
+    // Longitude under the pointer, or null outside the ball
+    function lonAt(e) {
+      const r = view.getBoundingClientRect(), k = D / r.width;
+      const nx = ((e.clientX - r.left) * k - D / 2) / R, ny = ((e.clientY - r.top) * k - D / 2) / R;
+      return nx * nx + ny * ny > 1 ? null : Math.atan2(nx, Math.sqrt(1 - nx * nx - ny * ny));
+    }
+    function pick(n) {
+      turnTo(n);
+      choose(n === name ? 'none' : n, view);
+      btn.setAttribute('aria-label', `${title(n)}: ${name === n ? 'out for a walk' : 'on the ball'}. Arrow keys turn the ball, Enter lets a companion out`);
+    }
+
+    btn.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      drag = { id: e.pointerId, x: e.clientX, from: e.clientX, moved: false, at: performance.now() };
+      goal = null; speed = 0;
+      btn.setPointerCapture(e.pointerId);
+      spin();
+    });
+    btn.addEventListener('pointermove', e => {
+      over = e.pointerType === 'mouse' ? lonAt(e) : null;
+      if (drag && drag.id === e.pointerId) {
+        if (Math.abs(e.clientX - drag.from) > 6) drag.moved = true;
+        if (drag.moved) {
+          const now = performance.now(), turn = -(e.clientX - drag.x) / (view.getBoundingClientRect().width / 2);
+          yaw += turn;
+          speed = Math.min(Math.max(turn / Math.max((now - drag.at) / 1000, .008), -9), 9);
+          drag.at = now;
+        }
+        drag.x = e.clientX;
+      }
+      spin();
+    });
+    const release = (e, tapped) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const moved = drag.moved;
+      if (performance.now() - drag.at > 90) speed = 0;
+      drag = null;
+      const lon = lonAt(e);
+      if (tapped && !moved && lon !== null) {
+        const n = panelAt(yaw + lon);
+        // The companion may be standing in front of its own picture
+        if (n === name && touches(e)) greet(); else pick(n);
+      }
+      spin();
+    };
+    btn.addEventListener('pointerup', e => release(e, true));
+    btn.addEventListener('pointercancel', e => release(e, false));
+    btn.addEventListener('pointerleave', () => { over = null; spin(); });
+    // Keyboards and screen readers send a click without a pointer
+    btn.addEventListener('click', e => { if (e.detail === 0) pick(panelAt(goal ?? yaw)); });
+    btn.addEventListener('keydown', e => {
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      const n = names[mod(names.indexOf(panelAt(goal ?? yaw)) + d, 4)];
+      turnTo(n);
+      hold = performance.now() + 8000;
+      btn.setAttribute('aria-label', `${title(n)}. Press Enter to let out`);
+    });
+    btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) turnTo(panelAt(yaw)); });
+    new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (seen) spin(); }).observe(btn);
+
+    return { spin, view, refresh() { dress(); draw(); } };
+  })();
+
   function choose(next, from) {
     if (!(next in paint)) next = 'none';
     name = next;
     store.set('pet', name);
     choices.forEach(b => b.setAttribute('aria-pressed', b.dataset.pet === name));
+    ball.refresh();
     const fab = $('#petBtn');
     fab.classList.toggle('empty', name === 'none');
     still(fab.firstElementChild, name === 'none' ? 'kitten' : name);
@@ -425,17 +600,17 @@
   fab.addEventListener('click', () => toggle(menu.hidden));
   addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { toggle(false); fab.focus(); } });
   document.addEventListener('click', e => { if (!e.target.closest('#picker')) toggle(false); });
-  choices.forEach(b => b.addEventListener('click', e => {
-    const inMenu = menu.contains(b);
-    // The companion may be standing in front of its own shelf button
-    if (!inMenu && b.dataset.pet === name && touches(e)) return greet();
-    // Otherwise a second press on the shelf calls it home
-    choose(!inMenu && b.dataset.pet === name ? 'none' : b.dataset.pet, inMenu ? null : b.querySelector('canvas'));
-    if (inMenu) { toggle(false); fab.focus(); }
+  choices.forEach(b => b.addEventListener('click', () => {
+    choose(b.dataset.pet);
+    toggle(false);
+    fab.focus();
   }));
 
   const saved = store.get('pet');
   const first = saved ?? (calm ? 'none' : 'kitten');
-  choose(first, $(`.shelf [data-pet="${first}"] canvas`));
+  choose(first);
+  // Start on the ledge next to the ball
+  const spot = ball.view.getBoundingClientRect();
+  x = clamp(spot.left - 34, 42, innerWidth - 42); y = clamp(spot.bottom - 36, 36, floor());
   if (saved === null) try { localStorage.removeItem('pet'); } catch { /* private mode */ }
 })();
