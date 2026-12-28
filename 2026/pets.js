@@ -131,7 +131,7 @@
 
   // Each painter draws one frame. s = { pose, f: frame number, lx, ly: gaze from -1 to 1 }
   const paint = {
-    kitten(ctx, { pose, f }) {
+    cat(ctx, { pose, f }) {
       const odd = f % 2;
       if (pose === 'sleep') {
         put(ctx, ART.curl, 3, 16);
@@ -260,7 +260,7 @@
 
   const brain = {
     // Runs after the cursor, crouches, pounces, then plays with it
-    kitten(now, dt) {
+    cat(now, dt) {
       const tx = clamp(mouse.x, 42, innerWidth - 42), ty = touch ? floor() : clamp(mouse.y, 36, floor());
       const dx = tx - x, dy = ty - y, dist = Math.hypot(dx, dy), age = now - since;
       if (mode !== 'leap' && Math.abs(dx) > 6) flip = dx < 0;
@@ -381,7 +381,7 @@
   const cube = (() => {
     const btn = $('#cube'), body = $('.cube'), label = $('#cubeName'), hint = $('#cubeHint');
     const FACE = 36, HALF = 72, VIEW = 900, QUARTER = Math.PI / 2, REST = -.42;
-    const names = ['kitten', 'robot', 'duck', 'sprout'];
+    const names = ['cat', 'robot', 'duck', 'sprout'];
     const fills = ['#6f8cff', '#ffc23d', '#ff8fab', '#b9a2ff'];
     const title = n => n[0].toUpperCase() + n.slice(1);
     const mod = (a, n) => ((a % n) + n) % n;
@@ -548,7 +548,7 @@
     cube.refresh();
     const fab = $('#petBtn');
     fab.classList.toggle('empty', name === 'none');
-    still(fab.firstElementChild, name === 'none' ? 'kitten' : name);
+    still(fab.firstElementChild, name === 'none' ? 'cat' : name);
     el.querySelector('.say')?.remove();
     el.classList.remove('asleep');
     el.hidden = name === 'none';
@@ -596,8 +596,9 @@
     fab.focus();
   }));
 
-  const saved = store.get('pet');
-  const first = saved ?? (calm ? 'none' : 'kitten');
+  // The cat used to be saved as "kitten"
+  const saved = store.get('pet') === 'kitten' ? 'cat' : store.get('pet');
+  const first = saved ?? (calm ? 'none' : 'cat');
   choose(first);
   // Start on the ledge next to the cube
   const spot = cube.btn.getBoundingClientRect();
