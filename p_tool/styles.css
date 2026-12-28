@@ -1,308 +1,536 @@
 :root {
+    color-scheme: light;
     --ios-blue: #007AFF;
+    --blue-text: #0062CC;
+    --blue-tint: #E0EDFD;
     --ios-background: #F2F2F7;
-    --ios-gray: #8E8E93;
-    --ios-border: rgba(60, 60, 67, 0.29);
+    --text: #1C1C1E;
+    --text-soft: #5F5F66;
+    --tap: 2.75rem;
+    --gap: .75rem;
+    /* Height of everything around the crop frame on a phone */
+    --rest: 18.25rem;
+    --frame-max: 37.5rem;
 }
 
-* {
-    margin: 0;
-    padding: 0;
+*,
+*::before,
+*::after {
     box-sizing: border-box;
-    transition: all 0.3s ease;
     -webkit-tap-highlight-color: transparent;
 }
 
-body {
-    margin: 0 auto;
-    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
-    background-color: var(--ios-background);
-    color: #000;
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    /* overflow: hidden; */
-    max-width: 800px;
-    /* Prevents page scrolling */
+[hidden] {
+    display: none !important;
 }
 
-p {
-    max-width: 400px;
-    text-align: justify;
-}
-
-h3 {
-    text-align: center;
-}
-
-header {
-    padding: calc(16px + env(safe-area-inset-top)) 16px 16px;
-    text-align: center;
-    font-size: 1rem;
-    font-weight: 600;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    background: rgba(0, 122, 255, 0.1);
-    color: var(--ios-blue);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    animation: popIn 0.3s;
-}
-
-#description {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 16px;
-    line-height: 1.5;
-    color: #333;
-    text-align: justify;
-    /* Optional subtle fade-in animation */
-    animation: fadeIn 0.3s ease-out;
-}
-
-.container {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    padding: 16px;
-    gap: 16px;
-    max-width: 800px;
-    margin: 0 auto;
-    width: 100%;
-    max-height: 800px;
-    max-height: 90%;
-}
-
-#crop-container {
-    aspect-ratio: 1/1;
-    width: min(90vw, 90vh);
-    /* Ensures it fits within viewport width/height */
-    height: min(90vw, 90vh);
-    /* Ensures it remains a square */
-    max-width: 600px;
-    /* Prevents it from getting too large on big screens */
-    max-height: 600px;
-    background: #cfd1dc82;
-    border-radius: 16px;
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
     overflow: hidden;
-    position: relative;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    touch-action: none;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100svh;
     display: flex;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    font: 1rem/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background: var(--ios-background);
+    color: var(--text);
+}
+
+h1,
+h2,
+p {
+    margin: 0;
+}
+
+.icon {
+    flex: none;
+    width: 1.25em;
+    height: 1.25em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ---------- Layout: one column on phones ---------- */
+
+.app {
+    --frame: max(15rem, min(100vw - 2rem, 100vh - var(--rest), var(--frame-max)));
+    --column: max(var(--frame), min(100vw - 2rem, 28rem));
+    display: grid;
+    grid-template-columns: minmax(0, var(--column));
+    grid-template-areas: "head" "frame" "controls" "actions";
+    align-self: center;
     justify-content: center;
-    align-items: center;
-    margin: auto;
-}
-
-.button-wrapper {
-    position: relative;
-    margin: 0 auto;
+    gap: var(--gap);
     width: 100%;
-    max-width: 400px;
-    height: 44px;
-    min-height: 20px;
-    border-radius: 10px;
-    background: white;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-    z-index: 1;
+    padding: .25rem 1rem .5rem;
 }
 
-/* For viewports below 750px, make the button wrappers fixed so they’re always visible */
-@media (max-width: 750px) {
-    .button-wrapper {
-        z-index: 10;
-        /* Increase stacking order */
-        position: relative;
-        /* Ensure it creates its own stacking context */
+@supports (height: 100svh) {
+    .app {
+        --frame: max(15rem, min(100vw - 2rem, 100svh - var(--rest) - env(safe-area-inset-top) - env(safe-area-inset-bottom), var(--frame-max)));
     }
 }
 
-#file-input {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-}
-
-.label {
-    position: absolute;
-    width: 100%;
-    height: 100%;
+header {
+    grid-area: head;
     display: flex;
     align-items: center;
-    justify-content: center;
+}
+
+h1 {
+    display: flex;
+    align-items: center;
+    gap: .35em;
+    margin-right: auto;
+    font-size: 1.25rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+h1 .icon {
     color: var(--ios-blue);
-    font-size: 17px;
-    font-weight: 500;
+}
+
+/* ---------- Crop frame ---------- */
+
+#crop-container {
+    grid-area: frame;
+    justify-self: center;
+    position: relative;
+    width: var(--frame);
+    height: var(--frame);
+    overflow: hidden;
+    border-radius: 1rem;
+    background: #DDDFE8;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .1);
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+/* White is what the saved file gets where the photo doesn't reach */
+#crop-container.has-photo {
+    background: #fff;
+    cursor: grab;
+    touch-action: none;
+}
+
+#crop-container.dragging {
+    cursor: grabbing;
 }
 
 #photo {
     position: absolute;
     top: 0;
     left: 0;
-    transform-origin: top left;
-    transition: opacity 0.3s ease;
-    opacity: 0;
+    max-width: none;
+    transform-origin: 0 0;
     pointer-events: none;
 }
 
-#photo.loaded {
-    opacity: 1;
-}
-
-.button-group {
-    display: flex;
-    gap: 12px;
-    padding: 16px;
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    position: sticky;
-    bottom: 0;
-    margin: 0 auto;
-    width: 100%;
-    max-width: 600px;
+#empty-state {
+    position: absolute;
+    inset: 0;
     z-index: 1;
-}
-
-.btn {
-    flex: 1;
-    height: 50px;
-    border: none;
-    border-radius: 12px;
-    font-size: 17px;
-    font-weight: 500;
-    cursor: pointer;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: .15rem;
+    cursor: pointer;
+    color: var(--text-soft);
+    font-size: .9375rem;
 }
 
-.btn-primary {
-    background: var(--ios-blue);
-    color: white;
+#empty-state .icon {
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: .35rem;
+    stroke-width: 1.3;
+    color: var(--blue-text);
 }
 
-.btn-secondary {
-    background: rgba(0, 122, 255, 0.1);
-    color: var(--ios-blue);
+#empty-state strong {
+    font-size: 1.125rem;
+    color: var(--blue-text);
 }
 
-.btn:disabled {
-    opacity: 0.5;
-    cursor: default;
+.has-photo #empty-state {
+    display: none;
 }
-
-#support-btn {
-    text-decoration: none !important;
-}
-
-.btn:hover,
-.button-wrapper:hover,
-header:hover {
-    box-shadow: 0px 6px 15px rgba(0, 0, 0, 0.2);
-}
-
 
 .grid-overlay {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     pointer-events: none;
-    opacity: 0.5;
 }
 
-.grid-line {
+.grid-overlay::before,
+.grid-overlay::after {
+    content: "";
     position: absolute;
-    background: white;
+    border: 0 solid rgba(255, 255, 255, .7);
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, .45));
 }
 
-.grid-line-vertical {
-    width: 1px;
-    height: 100%;
+.grid-overlay::before {
+    inset: 0 33.333%;
+    border-width: 0 1px;
 }
 
-.grid-line-horizontal {
-    height: 1px;
-    width: 100%;
+.grid-overlay::after {
+    inset: 33.333% 0;
+    border-width: 1px 0;
 }
 
-/* Modal popup for Photo Sample */
-.modal {
+#crop-container:not(.has-photo) .grid-overlay {
     display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(0, 0, 0, 0.5);
-    justify-content: center;
-    align-items: center;
-    animation: fadeIn 0.3s;
-    z-index: 1000;
 }
 
-.modal.active {
+/* ---------- Controls ---------- */
+
+.controls {
+    grid-area: controls;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.controls:disabled {
+    opacity: .45;
+}
+
+.control {
     display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+
+.control label {
+    flex: 0 0 3.5rem;
+    font-size: .9375rem;
+    font-weight: 500;
+}
+
+.control input {
+    flex: 1;
+    min-width: 0;
+    height: var(--tap);
+    margin: 0;
+    accent-color: var(--ios-blue);
+}
+
+.hint {
+    display: none;
+    margin-top: .5rem;
+    font-size: .875rem;
+    color: var(--text-soft);
+}
+
+kbd {
+    padding: .05em .4em;
+    border-radius: .3em;
+    background: #E3E3EA;
+    font: inherit;
+}
+
+/* Shown next to the frame on desktop, in a popup elsewhere */
+.sample {
+    grid-area: sample;
+    display: none;
+    position: relative;
+    min-height: 0;
+    border-radius: .75rem;
+    background: #F4F9FD;
+}
+
+.sample img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* ---------- Buttons ---------- */
+
+.actions {
+    grid-area: actions;
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr);
+    gap: .25rem var(--gap);
+}
+
+#message {
+    grid-column: 1 / -1;
+    font-size: .9375rem;
+    color: #B3261E;
+}
+
+#message:empty {
+    display: none;
+}
+
+#support-btn {
+    grid-column: 1 / -1;
+}
+
+.btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-height: 3rem;
+    padding: 0 .75rem;
+    border: 0;
+    border-radius: .75rem;
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: background-color .15s, color .15s;
+}
+
+.btn-primary {
+    background: #006EE6;
+    color: #fff;
+}
+
+.btn-secondary {
+    background: var(--blue-tint);
+    color: var(--blue-text);
+}
+
+.btn-plain {
+    min-height: var(--tap);
+    background: none;
+    color: var(--blue-text);
+    font-size: .9375rem;
+    font-weight: 500;
+}
+
+.btn-icon {
+    flex: none;
+    width: var(--tap);
+    margin-right: -.6rem;
+    padding: 0;
+    font-size: 1.0625rem;
+}
+
+.btn:disabled {
+    cursor: default;
+}
+
+.btn-primary:disabled {
+    background: #D4D5DD;
+    color: var(--text-soft);
+}
+
+@media (hover: hover) {
+    .btn-primary:enabled:hover {
+        background: #0059BD;
+    }
+
+    .btn-secondary:hover {
+        background: #C9DFFB;
+    }
+
+    .btn-plain:not(:disabled):hover {
+        background: var(--blue-tint);
+    }
+
+    #crop-container:not(.has-photo):hover {
+        background: #D3DDED;
+    }
+}
+
+.btn:active:not(:disabled) {
+    opacity: .75;
+}
+
+:focus-visible,
+#file-input:focus-visible + .btn {
+    outline: 3px solid var(--ios-blue);
+    outline-offset: 2px;
+}
+
+/* ---------- Popups ---------- */
+
+dialog {
+    width: min(30rem, 100vw - 2rem);
+    max-height: calc(100vh - 2rem);
+    padding: 0;
+    border: 0;
+    border-radius: 1rem;
+    background: #fff;
+    color: var(--text);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    background: rgba(0, 0, 0, .5);
 }
 
 .modal-content {
-    background-color: #fff;
-    padding: 20px;
-    border-radius: 12px;
-    max-width: 90%;
-    max-height: 90%;
-    position: relative;
-    animation: slideDown 0.3s;
+    display: grid;
+    gap: 1rem;
+    padding: 1.25rem;
+}
+
+.modal-content h2 {
+    font-size: 1.0625rem;
+}
+
+.modal-content ol {
+    margin: 0;
+    padding-left: 1.4rem;
+}
+
+.modal-content li + li {
+    margin-top: .3rem;
 }
 
 .modal-content img {
+    display: block;
+    width: auto;
     max-width: 100%;
     height: auto;
-    display: block;
-    margin-bottom: 10px;
+    max-height: calc(100vh - 9rem);
+    margin: 0 auto;
 }
 
-.close-btn {
-    padding: 8px 12px;
-    font-size: 16px;
-    border: none;
-    border-radius: 8px;
-    background-color: #ff3a30b9;
-    color: white;
-    cursor: pointer;
-    position: relative;
-    width: 100%;
-}
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
+@media (max-width: 22rem) {
+    #photo-sample-btn .icon {
+        display: none;
     }
 }
 
-@keyframes slideDown {
-    from {
-        transform: translateY(-20px);
-        opacity: 0;
+/* ---------- Tall phones and tablets: room for the hint ---------- */
+
+@media (min-height: 46rem) {
+    :root {
+        --rest: 20.25rem;
+    }
+}
+
+@media (min-height: 46rem) and (hover: hover) {
+    .hint-mouse {
+        display: block;
+    }
+}
+
+@media (min-height: 46rem) and (hover: none) {
+    .hint-touch {
+        display: block;
+    }
+}
+
+/* ---------- Side by side: desktop and phones on their side ---------- */
+
+@media (min-width: 35rem) and (min-aspect-ratio: 11/10) {
+    :root {
+        --rest: 1.5rem;
+        /* ...and beside it, when the panel is on the right */
+        --side: 21.5rem;
     }
 
-    to {
-        transform: translateY(0);
-        opacity: 1;
+    .app {
+        --panel: minmax(18rem, 21rem);
+        grid-template-columns: var(--frame) var(--panel);
+        grid-template-rows: auto auto 1fr;
+        grid-template-areas: "frame head" "frame controls" "frame actions";
+        gap: .25rem 1.5rem;
+        padding: .75rem 1rem;
+    }
+
+    .actions {
+        align-self: end;
+    }
+
+    #photo-sample-btn .icon {
+        display: none;
+    }
+
+    @supports (height: 100svh) {
+        .app {
+            --frame: max(14rem, min(100vw - var(--side) - env(safe-area-inset-left) - env(safe-area-inset-right), 100svh - var(--rest) - env(safe-area-inset-top) - env(safe-area-inset-bottom), var(--frame-max)));
+        }
+    }
+}
+
+@media (min-width: 60rem) and (min-height: 34rem) and (min-aspect-ratio: 11/10) {
+    :root {
+        --rest: 7rem;
+        --side: 30.5rem;
+        --frame-max: 42rem;
+    }
+
+    .app {
+        --panel: 22rem;
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        grid-template-areas: "frame head" "frame controls" "frame sample" "frame actions";
+        gap: 1rem 2.5rem;
+        width: auto;
+        margin: auto;
+        padding: 2rem;
+        border-radius: 1.75rem;
+        background: #fff;
+        box-shadow: 0 8px 32px rgba(28, 40, 70, .08);
+    }
+
+    h1 {
+        font-size: 1.5rem;
+    }
+
+    .actions {
+        row-gap: .5rem;
+    }
+
+    /* The sample is always in view, so its button isn't needed */
+    .sample {
+        display: block;
+    }
+
+    #photo-sample-btn {
+        display: none;
+    }
+
+    .hint-mouse {
+        display: block;
+    }
+}
+
+@media (min-width: 60rem) and (min-height: 34rem) and (min-aspect-ratio: 11/10) and (hover: none) {
+    .hint-mouse {
+        display: none;
+    }
+
+    .hint-touch {
+        display: block;
     }
 }

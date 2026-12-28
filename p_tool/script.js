@@ -6,22 +6,23 @@ const downloadBtn = document.getElementById("download-btn");
 const resultCanvas = document.getElementById("result-canvas");
 const ctx = resultCanvas.getContext("2d");
 
-const photoSampleBtn = document.getElementById("photo-sample-btn");
-const modalSample = document.getElementById("modal-sample");
-const closeModalSampleBtn = document.getElementById("close-sample-btn");
-const closeModalInfoBtn = document.getElementById("close-info-btn");
-const modalInfo = document.getElementById("modal-info");
-const infoBtn = document.getElementById("info-btn");
+const controls = document.getElementById("controls");
+const zoomInput = document.getElementById("zoom");
+const tiltInput = document.getElementById("tilt");
+const message = document.getElementById("message");
 
-// NEW: Rotate buttons (for desktop)
-const rotateLeftBtn = document.getElementById("rotate-left-btn");
-const rotateRightBtn = document.getElementById("rotate-right-btn");
+// How far the photo can be zoomed, relative to the size that just covers the frame
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 6;
 
 // Transformation variables for positioning, scaling, and rotation
 let scale = 1;
+let coverScale = 1; // scale at which the photo just covers the frame
+let frameSize = cropContainer.clientWidth;
 let posX = 0;
 let posY = 0;
 let rotation = 0; // in degrees
+let quarterTurns = 0; // the part of the rotation that the slider doesn't show
 let isDragging = false;
 let startX = 0;
 let startY = 0;
@@ -36,92 +37,132 @@ let fixedImagePoint = { x: 0, y: 0 };
 let originalFileName = "";
 
 // Handle file upload
-fileInput.addEventListener("change", (e) => {
-  const file = e.target.files[0];
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files[0];
+  // Lets the same file be chosen again
+  fileInput.value = "";
   if (!file) return;
 
-  originalFileName = file.name;
   const url = URL.createObjectURL(file);
-  photo.src = url;
-  photo.style.display = "block";
-  photo.classList.remove("loaded");
-
-  // Reset transformation values
-  scale = 1;
-  posX = 0;
-  posY = 0;
-  rotation = 0;
-  updateTransform();
-
-  // When the image loads, adjust scale and center it so that it covers the crop frame
-  photo.onload = () => {
-    // Set transform-origin to top-left for consistent math (both display and crop)
-    photo.style.transformOrigin = "0 0";
-
-    const containerWidth = cropContainer.clientWidth;
-    const containerHeight = cropContainer.clientHeight;
-    const imgWidth = photo.naturalWidth;
-    const imgHeight = photo.naturalHeight;
-    // Scale so that the image covers the container
-    const scaleX = containerWidth / imgWidth;
-    const scaleY = containerHeight / imgHeight;
-    scale = Math.max(scaleX, scaleY);
-    // Center the image
-    posX = (containerWidth - imgWidth * scale) / 2;
-    posY = (containerHeight - imgHeight * scale) / 2;
-    updateTransform();
-    photo.classList.add("loaded");
+  const image = new Image();
+  image.onload = () => {
+    if (photo.src) URL.revokeObjectURL(photo.src);
+    photo.onload = fitPhoto;
+    photo.src = url;
+    photo.hidden = false;
+    originalFileName = file.name;
+    message.textContent = "";
+    cropContainer.classList.add("has-photo");
+    controls.disabled = false;
     downloadBtn.disabled = false;
   };
+  image.onerror = () => {
+    URL.revokeObjectURL(url);
+    message.textContent =
+      "This browser can’t open that file. Try a JPG or PNG photo.";
+  };
+  image.src = url;
 });
 
-// Helper function to keep the image within boundaries
-function constrainTransform() {
-  const containerWidth = cropContainer.clientWidth;
-  const containerHeight = cropContainer.clientHeight;
-  const rad = (rotation * Math.PI) / 180;
-
-  // Compute the rotated dimensions
-  const imgWidth = photo.naturalWidth * scale;
-  const imgHeight = photo.naturalHeight * scale;
-  const sinRad = Math.abs(Math.sin(rad));
-  const cosRad = Math.abs(Math.cos(rad));
-  const rotatedWidth = imgWidth * cosRad + imgHeight * sinRad;
-  const rotatedHeight = imgWidth * sinRad + imgHeight * cosRad;
-
-  // Constraints
-  const minX = containerWidth - rotatedWidth;
-  const minY = containerHeight - rotatedHeight;
-
-  // If image smaller than container, center it
-  if (rotatedWidth < containerWidth) {
-    posX = (containerWidth - rotatedWidth) / 2;
-  } else {
-    posX = Math.min(0, Math.max(posX, minX));
-  }
-
-  if (rotatedHeight < containerHeight) {
-    posY = (containerHeight - rotatedHeight) / 2;
-  } else {
-    posY = Math.min(0, Math.max(posY, minY));
-  }
+// Scale and center the photo so that it covers the crop frame
+function fitPhoto() {
+  const imgWidth = photo.naturalWidth;
+  const imgHeight = photo.naturalHeight;
+  frameSize = cropContainer.clientWidth;
+  coverScale = Math.max(frameSize / imgWidth, frameSize / imgHeight);
+  scale = coverScale;
+  rotation = 0;
+  posX = (frameSize - imgWidth * scale) / 2;
+  posY = (frameSize - imgHeight * scale) / 2;
+  updateTransform();
 }
 
-// Update the CSS transform of the image
-function updateTransform() {
-  // constrainTransform();
+function hasPhoto() {
+  return !downloadBtn.disabled;
+}
+
+function clampScale(value) {
+  return Math.min(
+    Math.max(value, coverScale * MIN_ZOOM),
+    coverScale * MAX_ZOOM
+  );
+}
+
+// Zoom so that the given point of the frame stays in place
+function zoomTo(newScale, x, y) {
+  const ratio = clampScale(newScale) / scale;
+  scale *= ratio;
+  posX = x - (x - posX) * ratio;
+  posY = y - (y - posY) * ratio;
+}
+
+// Rotate around the center of the frame
+function rotateTo(degrees) {
+  const center = frameSize / 2;
+  const rad = ((degrees - rotation) * Math.PI) / 180;
+  const dx = posX - center;
+  const dy = posY - center;
+  posX = center + Math.cos(rad) * dx - Math.sin(rad) * dy;
+  posY = center + Math.sin(rad) * dx + Math.cos(rad) * dy;
+  rotation = degrees;
+}
+
+function drawTransform() {
   photo.style.transform = `translate(${posX}px, ${posY}px) scale(${scale}) rotate(${rotation}deg)`;
 }
+
+// Update the CSS transform of the image and the sliders that mirror it
+function updateTransform() {
+  drawTransform();
+  quarterTurns = Math.round(rotation / 90);
+  zoomInput.value = Math.log2(scale / coverScale);
+  tiltInput.value = rotation - quarterTurns * 90;
+}
+
+// Keep the same crop when the frame changes size (turned phone, resized window)
+new ResizeObserver(() => {
+  const newSize = cropContainer.clientWidth;
+  if (!newSize || newSize === frameSize) return;
+  const ratio = newSize / frameSize;
+  frameSize = newSize;
+  if (!hasPhoto()) return;
+  scale *= ratio;
+  coverScale *= ratio;
+  posX *= ratio;
+  posY *= ratio;
+  drawTransform();
+}).observe(cropContainer);
+
+// ---------------------------
+// Sliders and Buttons
+// ---------------------------
+zoomInput.addEventListener("input", () => {
+  zoomTo(coverScale * 2 ** zoomInput.value, frameSize / 2, frameSize / 2);
+  drawTransform();
+});
+
+tiltInput.addEventListener("input", () => {
+  rotateTo(quarterTurns * 90 + Number(tiltInput.value));
+  drawTransform();
+});
+
+document.getElementById("turn-btn").addEventListener("click", () => {
+  rotateTo(rotation + 90);
+  updateTransform();
+});
+
+document.getElementById("reset-btn").addEventListener("click", fitPhoto);
 
 // ---------------------------
 // Mouse Events (Desktop)
 // ---------------------------
 cropContainer.addEventListener("mousedown", (e) => {
+  if (!hasPhoto() || e.button !== 0) return;
   e.preventDefault();
   isDragging = true;
   startX = e.clientX;
   startY = e.clientY;
-  photo.style.cursor = "grabbing";
+  cropContainer.classList.add("dragging");
 });
 
 document.addEventListener("mousemove", (e) => {
@@ -137,11 +178,12 @@ document.addEventListener("mousemove", (e) => {
 
 document.addEventListener("mouseup", () => {
   isDragging = false;
-  photo.style.cursor = "grab";
+  cropContainer.classList.remove("dragging");
 });
 
 // Mouse wheel for zooming (desktop)
 cropContainer.addEventListener("wheel", (e) => {
+  if (!hasPhoto()) return;
   e.preventDefault();
   const delta = e.deltaY;
   const zoomFactor = delta < 0 ? 1.1 : 0.9;
@@ -151,14 +193,7 @@ cropContainer.addEventListener("wheel", (e) => {
   const offsetX = e.clientX - rect.left;
   const offsetY = e.clientY - rect.top;
 
-  // Compute the image coordinates for the mouse position
-  const x = (offsetX - posX) / scale;
-  const y = (offsetY - posY) / scale;
-
-  // Update scale and adjust the position so the point under the mouse remains fixed
-  scale *= zoomFactor;
-  posX = offsetX - x * scale;
-  posY = offsetY - y * scale;
+  zoomTo(scale * zoomFactor, offsetX, offsetY);
   updateTransform();
 });
 
@@ -166,6 +201,7 @@ cropContainer.addEventListener("wheel", (e) => {
 // Touch Events (Mobile)
 // ---------------------------
 cropContainer.addEventListener("touchstart", (e) => {
+  if (!hasPhoto()) return;
   e.preventDefault();
   if (e.touches.length === 1) {
     // Single touch: start dragging
@@ -206,16 +242,14 @@ cropContainer.addEventListener("touchstart", (e) => {
 });
 
 cropContainer.addEventListener("touchmove", (e) => {
+  if (!hasPhoto()) return;
   e.preventDefault();
   if (isPinching && e.touches.length === 2) {
     // Handle pinch zoom & rotation
     const newDistance = getDistance(e.touches[0], e.touches[1]);
     const newAngle = getAngle(e.touches[0], e.touches[1]);
 
-    scale = Math.max(
-      0.2,
-      Math.min(initialScale * (newDistance / initialPinchDistance), 5)
-    );
+    scale = clampScale(initialScale * (newDistance / initialPinchDistance));
 
     rotation = initialRotation + (newAngle - initialAngle) * (180 / Math.PI);
 
@@ -251,14 +285,19 @@ cropContainer.addEventListener("touchmove", (e) => {
   }
 });
 
-cropContainer.addEventListener("touchend", (e) => {
+function handleTouchEnd(e) {
   if (e.touches.length < 2) {
     isPinching = false;
   }
-  if (e.touches.length === 0) {
-    isDragging = false;
+  // One finger left after a pinch: carry on dragging with it
+  isDragging = e.touches.length === 1;
+  if (isDragging) {
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
   }
-});
+}
+cropContainer.addEventListener("touchend", handleTouchEnd);
+cropContainer.addEventListener("touchcancel", handleTouchEnd);
 
 // Helper functions for touch events
 function getDistance(touch1, touch2) {
@@ -282,65 +321,32 @@ function getAngle(touch1, touch2) {
 }
 
 // ---------------------------
-// Rotate Buttons (Desktop)
+// Rotate with the Arrow Keys (Desktop)
 // ---------------------------
 document.addEventListener("keydown", (e) => {
-  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-    const rect = cropContainer.getBoundingClientRect();
-    const containerCenter = {
-      x: rect.width / 2,
-      y: rect.height / 2,
-    };
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  // The arrows already move a focused slider
+  if (!hasPhoto() || e.target.type === "range") return;
+  if (document.querySelector("dialog[open]")) return;
 
-    // Convert container center to image coordinates before rotation
-    const radBefore = (rotation * Math.PI) / 180;
-    const sinBefore = Math.sin(radBefore);
-    const cosBefore = Math.cos(radBefore);
-
-    const centerImageX =
-      (cosBefore * (containerCenter.x - posX) +
-        sinBefore * (containerCenter.y - posY)) /
-      scale;
-    const centerImageY =
-      (-sinBefore * (containerCenter.x - posX) +
-        cosBefore * (containerCenter.y - posY)) /
-      scale;
-
-    // Adjust rotation angle
-    rotation += e.key === "ArrowLeft" ? -2 : 2;
-
-    // Convert image coordinates back to container coordinates after rotation
-    const radAfter = (rotation * Math.PI) / 180;
-    const sinAfter = Math.sin(radAfter);
-    const cosAfter = Math.cos(radAfter);
-
-    posX =
-      containerCenter.x -
-      scale * (cosAfter * centerImageX - sinAfter * centerImageY);
-    posY =
-      containerCenter.y -
-      scale * (sinAfter * centerImageX + cosAfter * centerImageY);
-
-    updateTransform();
-  }
+  rotateTo(rotation + (e.key === "ArrowLeft" ? -2 : 2));
+  updateTransform();
 });
 
 // ---------------------------
 // Cropping & Download
 // ---------------------------
 downloadBtn.addEventListener("click", () => {
-  if (!photo.src) return;
+  if (!hasPhoto()) return;
 
-  // Clear the canvas
-  ctx.clearRect(0, 0, resultCanvas.width, resultCanvas.height);
-
-  // Get the crop container's displayed dimensions
-  const containerWidth = cropContainer.clientWidth;
-  const containerHeight = cropContainer.clientHeight;
+  // JPEG has no transparency: the area the photo doesn't reach is white
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+  ctx.imageSmoothingQuality = "high";
 
   ctx.save();
-  // Scale the context so that the container's dimensions map to a 600×600 canvas
-  ctx.scale(600 / containerWidth, 600 / containerHeight);
+  // Scale the context so that the crop frame maps to a 600×600 canvas
+  ctx.scale(600 / frameSize, 600 / frameSize);
 
   // --- Apply the same transformation as used in CSS ---
   // Our transformation (with transform-origin set to top-left) is:
@@ -359,49 +365,56 @@ downloadBtn.addEventListener("click", () => {
   ctx.drawImage(photo, 0, 0);
   ctx.restore();
 
-  // Automatically trigger the download after cropping
-  const link = document.createElement("a");
-  link.download = "cropped_" + originalFileName;
-  link.href = resultCanvas.toDataURL();
-  link.click();
+  const name = `cropped_${originalFileName.replace(/\.[^.]*$/, "")}.jpg`;
+  resultCanvas.toBlob((blob) => saveFile(blob, name), "image/jpeg", 0.92);
 });
 
-// ---------------------------
-// Modal Popup for Photo Sample
-// ---------------------------
+async function saveFile(blob, name) {
+  // On iPhone and iPad a download lands in Files; the share sheet can also
+  // save to Photos. iPadOS reports itself as a Mac with a touch screen.
+  const isIOS =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const files = [new File([blob], name, { type: blob.type })];
 
-function setupModal(openButton, modal, closeBtn) {
-  // Open the modal when the openButton is clicked
-  openButton.addEventListener("click", () => {
-    modal.classList.add("active");
-  });
-
-  closeBtn.addEventListener("click", () => {
-    modal.classList.remove("active");
-  });
-
-  // Close the modal if the click is on the backdrop (the modal itself)
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) {
-      modal.classList.remove("active");
+  if (isIOS && navigator.canShare?.({ files })) {
+    try {
+      await navigator.share({ files });
+      return;
+    } catch (error) {
+      // The person closed the share sheet
+      if (error.name === "AbortError") return;
     }
+  }
+
+  const link = document.createElement("a");
+  link.download = name;
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
+// ---------------------------
+// Popups
+// ---------------------------
+function setupModal(openButton, modal) {
+  openButton.addEventListener("click", () => modal.showModal());
+
+  modal
+    .querySelector(".close-btn")
+    .addEventListener("click", () => modal.close());
+
+  // Close the popup on a click on the backdrop (the dialog itself)
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) modal.close();
   });
 }
 
-setupModal(infoBtn, modalInfo, closeModalInfoBtn);
-setupModal(photoSampleBtn, modalSample, closeModalSampleBtn);
-
-// ---------------------------
-// Toggle Dropdown - not needed anymore
-// ---------------------------
-document
-  .getElementById("dropdown-header")
-  .addEventListener("click", function () {
-    const desc = document.getElementById("description");
-    this.classList.toggle("active"); // Toggle arrow direction
-    if (desc.style.display === "none" || desc.style.display === "") {
-      desc.style.display = "block";
-    } else {
-      desc.style.display = "none";
-    }
-  });
+setupModal(
+  document.getElementById("info-btn"),
+  document.getElementById("modal-info")
+);
+setupModal(
+  document.getElementById("photo-sample-btn"),
+  document.getElementById("modal-sample")
+);
